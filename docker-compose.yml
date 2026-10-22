@@ -1,0 +1,47 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: corazon-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: corazon
+      MYSQL_USER: corazon
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    container_name: corazon-api
+    restart: unless-stopped
+    environment:
+      API_TOKEN: ${API_TOKEN}
+      MYSQL_URL: mysql://corazon:${DB_PASSWORD}@db:3306/corazon
+      MYSQL_SSL: "false"
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-*}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: /api
+        VITE_API_TOKEN: ${API_TOKEN}
+    container_name: corazon-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  db_data:
