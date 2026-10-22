@@ -1,0 +1,26 @@
+name: Deploy Corazon
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: [self-hosted, book3]
+    defaults:
+      run:
+        working-directory: /home/kmzer06/corazon-selfhost
+    steps:
+      - name: Back up database
+        run: ./backup.sh
+      - name: Pull latest code
+        run: git fetch origin main && git reset --hard origin/main
+      - name: Rebuild and restart
+        run: docker compose up -d --build
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8080/api/health && exit 0
+            sleep 2
+          done
+          echo "Corazon failed health check"; exit 1
