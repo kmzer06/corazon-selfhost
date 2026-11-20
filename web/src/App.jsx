@@ -42,6 +42,13 @@ const REST_SECONDS = 120;
 // (that was the bug: reps compared against themselves let weight climb
 // regardless of performance).
 const REP_TARGET = 8;
+// Default number of working sets per exercise — priority exercises override this
+// with a `sets` field on their definition.
+const DEFAULT_SETS = 2;
+// Weekly streak: a week (Mon–Sun) counts once you've trained on this many different days.
+const WEEKLY_TARGET = 5;
+// Bump this whenever DEFAULT_PROGRAM changes so saved programs get replaced on next load.
+const PROGRAM_VERSION = 4;
 
 /* ============================== LOGO ============================== */
 // Original minimal skull + heart mark — inspired by the Heart Pirates' colour
@@ -71,7 +78,7 @@ const EX = [
     primary: "Upper Chest", secondary: ["Front Delts", "Triceps"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Incline_Dumbbell_Press/0.jpg",
     form: "Lie back on an incline bench with a dumbbell in each hand atop your thighs. The palms of your hands will be facing each other. Then, using your thighs to help push the dumbbells up, lift the dumbbells one at a time so that you can hold them at shoulder width. Once you have the dumbbells raised to shoulder width, rotate your wrists forward so that the palms of your hands are facing away from you. This will be your starting position. Be sure to keep full control of the dumbbells at all times. Then breathe out and push the dumbbells up with your chest. Lock your arms at the top, hold for a second, and then start slowly lowering the weight. Tip Ideally, lowering the weights should take about twice as long as raising them. Repeat the movement for the prescribed amount of repetitions. When you are done, place the dumbbells back on your thighs and then on the floor. This is the safest manner to release the dumbbells.",
     alts: ["bench-press", "machine-bench-press", "dumbbell-flyes", "cable-crossover"] },
-  { id: "machine-bench-press", name: "Machine Bench Press", category: "Chest", tier: "S+", region: "upper",
+  { id: "machine-bench-press", name: "Machine Chest Press", category: "Chest", tier: "S+", region: "upper",
     primary: "Mid Chest", secondary: ["Front Delts", "Triceps"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Machine_Bench_Press/0.jpg",
     form: "Sit down on the Chest Press Machine and select the weight. Step on the lever provided by the machine since it will help you to bring the handles forward so that you can grab the handles and fully extend the arms. Grab the handles with a palms-down grip and lift your elbows so that your upper arms are parallel to the floor to the sides of your torso. Tip: Your forearms will be pointing forward since you are grabbing the handles. Once you bring the handles forward and extend the arms you will be at the starting position. Now bring the handles back towards you as you breathe in. Push the handles away from you as you flex your pecs and you breathe out. Hold the contraction for a second before going back to the starting position. Repeat for the recommended amount of reps. When finished step on the lever again and slowly get the handles back to their original place.",
     alts: ["bench-press", "dumbbell-flyes", "cable-crossover", "dips-chest"] },
@@ -83,11 +90,11 @@ const EX = [
     primary: "Mid Chest", secondary: ["Front Delts"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crossover/0.jpg",
     form: "To get yourself into the starting position, place the pulleys on a high position (above your head), select the resistance to be used and hold the pulleys in each hand. Step forward in front of an imaginary straight line between both pulleys while pulling your arms together in front of you. Your torso should have a small forward bend from the waist. This will be your starting position. With a slight bend on your elbows in order to prevent stress at the biceps tendon, extend your arms to the side (straight out at both sides) in a wide arc until you feel a stretch on your chest. Breathe in as you perform this portion of the movement. Tip: Keep in mind that throughout the movement, the arms and torso should remain stationary; the movement should only occur at the shoulder joint. Return your arms back to the starting position as you breathe out. Make sure to use the same arc of motion used to lower the weights. Hold for a second at the starting position and repeat the movement for the prescribed amount of repetitions.",
     alts: ["bench-press", "machine-bench-press", "dumbbell-flyes", "dips-chest"] },
-  { id: "low-cable-crossover", name: "Low Cable Crossover", category: "Chest", tier: "S", region: "upper",
+  { id: "low-cable-crossover", name: "Low-to-High Cable Fly", category: "Chest", tier: "S", region: "upper",
     primary: "Upper Chest", secondary: ["Front Delts"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Low_Cable_Crossover/0.jpg",
     form: "To move into the starting position, place the pulleys at the low position, select the resistance to be used and grasp a handle in each hand. Step forward, gaining tension in the pulleys. Your palms should be facing forward, hands below the waist, and your arms straight. This will be your starting position. With a slight bend in your arms, draw your hands upward and toward the midline of your body. Your hands should come together in front of your chest, palms facing up. Return your arms back to the starting position after a brief pause.",
     alts: ["incline-db-press", "cable-crossover", "dumbbell-flyes"] },
-  { id: "dips-chest", name: "Dips - Chest Version", category: "Chest", tier: "B", region: "upper", loadType: "reps",
+  { id: "dips-chest", name: "Dips (Chest)", category: "Chest", tier: "A", region: "upper", loadType: "bodyweight_plus",
     primary: "Mid Chest", secondary: ["Triceps", "Front Delts"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Dips_-_Chest_Version/0.jpg",
     form: "For this exercise you will need access to parallel bars. To get yourself into the starting position, hold your body at arms length (arms locked) above the bars. While breathing in, lower yourself slowly with your torso leaning forward around 30 degrees or so and your elbows flared out slightly until you feel a slight stretch in the chest. Once you feel the stretch, use your chest to bring your body back to the starting position as you breathe out. Tip: Remember to squeeze the chest at the top of the movement for a second. Repeat the movement for the prescribed amount of repetitions.",
     alts: ["bench-press", "machine-bench-press", "dumbbell-flyes", "cable-crossover"] },
@@ -95,11 +102,11 @@ const EX = [
     primary: "Lats", secondary: ["Biceps", "Upper Back"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Wide-Grip_Lat_Pulldown/0.jpg",
     form: "Sit down on a pull-down machine with a wide bar attached to the top pulley. Make sure that you adjust the knee pad of the machine to fit your height. These pads will prevent your body from being raised by the resistance attached to the bar. Grab the bar with the palms facing forward using the prescribed grip. Note on grips: For a wide grip, your hands need to be spaced out at a distance wider than shoulder width. For a medium grip, your hands need to be spaced out at a distance equal to your shoulder width and for a close grip at a distance smaller than your shoulder width. As you have both arms extended in front of you holding the bar at the chosen grip width, bring your torso back around 30 degrees or so while creating a curvature on your lower back and sticking your chest out. This is your starting position. As you breathe out, bring the bar down until it touches your upper chest by drawing the shoulders and the upper arms down and back. Tip: Concentrate on squeezing the back muscles once you reach the full contracted position. The upper torso should remain stationary and only the arms should move. The forearms should do no other work except for holding the bar; therefore do not try to pull down the bar using the forearms. After a second at the contracted position squeezing your shoulder blades together, slowly raise the bar back to the starting position when your arms are fully extended and the lats are fully stretched. Inhale during this portion of the movement. Repeat this motion for the prescribed amount of repetitions.",
     alts: ["weighted-pull-ups", "seated-cable-rows", "bent-over-row", "tbar-row"] },
-  { id: "weighted-pull-ups", name: "Weighted Pull Ups", category: "Back", tier: "S+", region: "upper", loadType: "reps",
+  { id: "weighted-pull-ups", name: "Pull-Up", category: "Back", tier: "S+", region: "upper", loadType: "bodyweight_plus",
     primary: "Lats", secondary: ["Biceps", "Upper Back"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Weighted_Pull_Ups/0.jpg",
     form: "Attach a weight to a dip belt and secure it around your waist. Grab the pull-up bar with the palms of your hands facing forward. For a medium grip, your hands should be spaced at shoulder width. Both arms should be extended in front of you holding the bar at the chosen grip. You'll want to bring your torso back about 30 degrees while creating a curvature in your lower back and sticking your chest out. This will be your starting position. Now, exhale and pull your torso up until your head is above your hands. Concentrate on squeezing yourshoulder blades back and down as you reach the top contracted position. After a brief moment at the top contracted position, inhale and slowly lower your torso back to the starting position with your arms extended and your lats fully stretched.",
     alts: ["wide-grip-pulldown", "seated-cable-rows", "bent-over-row", "tbar-row"] },
-  { id: "seated-cable-rows", name: "Seated Cable Rows", category: "Back", tier: "S", region: "upper",
+  { id: "seated-cable-rows", name: "Seated Cable Row (Elbows Tucked)", category: "Back", tier: "S", region: "upper",
     primary: "Mid Back", secondary: ["Lats", "Biceps"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Seated_Cable_Rows/0.jpg",
     form: "For this exercise you will need access to a low pulley row machine with a V-bar. Note: The V-bar will enable you to have a neutral grip where the palms of your hands face each other. To get into the starting position, first sit down on the machine and place your feet on the front platform or crossbar provided making sure that your knees are slightly bent and not locked. Lean over as you keep the natural alignment of your back and grab the V-bar handles. With your arms extended pull back until your torso is at a 90-degree angle from your legs. Your back should be slightly arched and your chest should be sticking out. You should be feeling a nice stretch on your lats as you hold the bar in front of you. This is the starting position of the exercise. Keeping the torso stationary, pull the handles back towards your torso while keeping the arms close to it until you touch the abdominals. Breathe out as you perform that movement. At that point you should be squeezing your back muscles hard. Hold that contraction for a second and slowly go back to the original position while breathing in. Repeat for the recommended amount of repetitions.",
     alts: ["tbar-row", "wide-grip-pulldown", "weighted-pull-ups", "bent-over-row"] },
@@ -195,7 +202,7 @@ const EX = [
     primary: "Abs", secondary: [], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Cable_Crunch/0.jpg",
     form: "Kneel below a high pulley that contains a rope attachment. Grasp cable rope attachment and lower the rope until your hands are placed next to your face. Flex your hips slightly and allow the weight to hyperextend the lower back. This will be your starting position. With the hips stationary, flex the waist as you contract the abs so that the elbows travel towards the middle of the thighs. Exhale as you perform this portion of the movement and hold the contraction for a second. Slowly return to the starting position as you inhale. Tip: Make sure that you keep constant tension on the abs throughout the movement. Also, do not choose a weight so heavy that the lower back handles the brunt of the work. Repeat for the recommended amount of repetitions.",
     alts: ["hanging-leg-raise", "plank", "reverse-crunch"] },
-  { id: "hanging-leg-raise", name: "Hanging Leg Raise", category: "Core", tier: "S", region: "upper", loadType: "reps",
+  { id: "hanging-leg-raise", name: "Hanging Leg Raise", category: "Core", tier: "S", region: "upper", loadType: "bodyweight_plus",
     primary: "Abs", secondary: ["Hip Flexors"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Hanging_Leg_Raise/0.jpg",
     form: "Hang from a chin-up bar with both arms extended at arms length in top of you using either a wide grip or a medium grip. The legs should be straight down with the pelvis rolled slightly backwards. This will be your starting position. Raise your legs until the torso makes a 90-degree angle with the legs. Exhale as you perform this movement and hold the contraction for a second or so. Go back slowly to the starting position as you breathe in. Repeat for the recommended amount of repetitions.",
     alts: ["cable-crunch", "plank", "reverse-crunch"] },
@@ -219,25 +226,119 @@ const EX = [
     primary: "Quads", secondary: [], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Leg_Extensions/0.jpg",
     form: "For this exercise you will need to use a leg extension machine. First choose your weight and sit on the machine with your legs under the pad (feet pointed forward) and the hands holding the side bars. This will be your starting position. Tip: You will need to adjust the pad so that it falls on top of your lower leg (just above your feet). Also, make sure that your legs form a 90-degree angle between the lower and upper leg. If the angle is less than 90-degrees then that means the knee is over the toes which in turn creates undue stress at the knee joint. If the machine is designed that way, either look for another machine or just make sure that when you start executing the exercise you stop going down once you hit the 90-degree angle. Using your quadriceps, extend your legs to the maximum as you exhale. Ensure that the rest of the body remains stationary on the seat. Pause a second on the contracted position. Slowly lower the weight back to the original position as you inhale, ensuring that you do not go past the 90-degree angle limit. Repeat for the recommended amount of times.",
     alts: ["barbell-squat", "leg-press"] },
-  { id: "adductor", name: "Thigh Adductor", category: "Legs", tier: "B", region: "lower",
+  { id: "adductor", name: "Hip Adduction Machine", category: "Legs", tier: "A", region: "lower", repTarget: 12,
     primary: "Adductors", secondary: ["Glutes","Hamstrings"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Thigh_Adductor/0.jpg",
     form: "To begin, sit down on the adductor machine and select a weight you are comfortable with. When your legs are positioned properly on the leg pads of the machine, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position. Slowly press against the machine with your legs to move them towards each other while exhaling. Feel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary and avoid fast jerking motions in order to prevent any injuries from occurring. Repeat for the recommended amount of repetitions.",
-    alts: ["leg-extension"] },
+    alts: ["hip-abduction", "leg-extension"] },
   { id: "sldl", name: "Stiff-Legged Barbell Deadlift", category: "Legs", tier: "S", region: "lower",
     primary: "Hamstrings", secondary: ["Glutes", "Lower Back"], image: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Stiff-Legged_Barbell_Deadlift/0.jpg",
     form: "Grasp a bar using an overhand grip (palms facing down). You may need some wrist wraps if using a significant amount of weight. Stand with your torso straight and your legs spaced using a shoulder width or narrower stance. The knees should be slightly bent. This is your starting position. Keeping the knees stationary, lower the barbell to over the top of your feet by bending at the hips while keeping your back straight. Keep moving forward as if you were going to pick something from the floor until you feel a stretch on the hamstrings. Inhale as you perform this movement. Start bringing your torso up straight again by extending your hips until you are back at the starting position. Exhale as you perform this movement. Repeat for the recommended amount of repetitions.",
-    alts: ["romanian-deadlift", "lying-leg-curls"] },];
+    alts: ["romanian-deadlift", "lying-leg-curls"] },
+  /* ---------- v2 split additions: machine & cable focus (images: custom clipart coming) ---------- */
+  { id: "incline-machine-press", name: "Incline Machine Press", category: "Chest", tier: "S+", region: "upper", sets: 3,
+    primary: "Upper Chest", secondary: ["Front Delts", "Triceps"], image: null,
+    form: "Set the seat so the handles line up with your upper chest at roughly a 30° press angle. Keep your shoulder blades pinned back and down against the pad. Press up and slightly in until your arms are almost locked, then lower under control until you feel a deep stretch across the upper chest. Don't let your shoulders roll forward at the bottom.",
+    alts: ["incline-db-press", "low-cable-crossover", "machine-bench-press"] },
+  { id: "machine-shoulder-press", name: "Machine Shoulder Press", category: "Shoulders", tier: "S", region: "upper",
+    primary: "Front Delts", secondary: ["Side Delts", "Triceps"], image: null,
+    form: "Adjust the seat so the handles start around chin height. Keep your back flat on the pad and your core braced. Press straight up without locking out hard, then lower slowly until your hands are level with your ears. Keep your elbows slightly in front of your body rather than flared straight out to the sides.",
+    alts: ["dumbbell-shoulder-press", "barbell-shoulder-press", "arnold-press"] },
+  { id: "cable-lateral-raise", name: "Cable Lateral Raise", category: "Shoulders", tier: "S+", region: "upper", sets: 3, repTarget: 12,
+    primary: "Side Delts", secondary: [], image: null,
+    form: "Set a single cable to the lowest position and stand side-on, holding the handle in the far hand across your body. Lean slightly away from the stack. Raise your arm out to the side, leading with the elbow, until it's level with your shoulder. Lower slowly and stop just before the weight stack touches so the side delt stays under tension. No swinging — if you need momentum, the weight is too heavy.",
+    alts: ["side-lateral-raise", "cable-y-raise"] },
+  { id: "single-arm-cable-pulldown", name: "Single-Arm Cable Pulldown", category: "Back", tier: "S+", region: "upper", sets: 3,
+    primary: "Lats", secondary: ["Biceps"], image: null,
+    form: "Set a cable high and kneel or sit slightly to the side of it, holding a D-handle with one hand. Start with your arm fully stretched overhead so you feel the lat lengthen. Pull your elbow down and in towards your hip, not behind you. Pause, then let the arm travel all the way back up into the stretch. Focus on the lower lat — this is the width builder.",
+    alts: ["neutral-grip-pulldown", "wide-grip-pulldown", "weighted-pull-ups"] },
+  { id: "neutral-grip-pulldown", name: "Neutral-Grip Lat Pulldown", category: "Back", tier: "S", region: "upper", sets: 3,
+    primary: "Lats", secondary: ["Biceps", "Upper Back"], image: null,
+    form: "Use a close or medium neutral-grip handle and lock your knees under the pads. Lean back very slightly with your chest up. Drive your elbows down towards your sides until the handle reaches your upper chest. Squeeze for a second, then let the handle rise until your arms are straight and your lats are fully stretched.",
+    alts: ["single-arm-cable-pulldown", "wide-grip-pulldown", "weighted-pull-ups"] },
+  { id: "chest-supported-row", name: "Chest-Supported Row (Elbows Out)", category: "Back", tier: "S+", region: "upper", sets: 3,
+    primary: "Mid Back", secondary: ["Rear Delts", "Upper Back"], image: null,
+    form: "Set the chest pad so you can reach the handles with your arms fully extended. Use a wide or pronated grip with your elbows flared to about 45°. Pull your elbows back and squeeze your shoulder blades together hard, keeping your chest on the pad. Lower slowly until your shoulder blades spread apart. This targets the rhomboids and mid traps for back thickness.",
+    alts: ["chest-supported-tbar-row", "seated-cable-rows", "tbar-row"] },
+  { id: "chest-supported-tbar-row", name: "Chest-Supported T-Bar Row", category: "Back", tier: "S", region: "upper",
+    primary: "Mid Back", secondary: ["Lats", "Upper Back"], image: null,
+    form: "Lie face-down on the T-bar pad with your feet set firmly. Grab the handles and let your arms hang fully stretched. Row the handles towards your lower chest, driving your elbows back. Pause at the top, then lower all the way down. Keep your chest on the pad the whole time so your lower back stays out of it.",
+    alts: ["chest-supported-row", "tbar-row", "seated-cable-rows"] },
+  { id: "cable-pullover", name: "Cable Pullover", category: "Back", tier: "A", region: "upper",
+    primary: "Lats", secondary: [], image: null,
+    form: "Attach a rope or straight bar to a high cable. Step back, hinge forward slightly and start with your arms extended overhead and a soft bend in your elbows. Sweep the handle down in an arc to your thighs using your lats, keeping your arms almost straight. Let it travel back up slowly until you feel a big stretch through your lats.",
+    alts: ["single-arm-cable-pulldown", "neutral-grip-pulldown"] },
+  { id: "machine-shrug", name: "Machine Shrug", category: "Back", tier: "A", region: "upper", repTarget: 10,
+    primary: "Traps", secondary: [], image: null,
+    form: "Stand or sit in the shrug machine with the handles at your sides and arms straight. Shrug your shoulders straight up towards your ears — don't roll them. Hold the top for a second, then lower slowly into a full stretch. Keep your arms straight; it's a shoulder movement, not a curl.",
+    alts: ["cable-shrug"] },
+  { id: "cable-shrug", name: "Cable Shrug", category: "Back", tier: "A", region: "upper", repTarget: 10,
+    primary: "Traps", secondary: [], image: null,
+    form: "Set both cables (or a straight bar) at the lowest position and stand between them with your arms straight. Shrug straight up and slightly back, hold the squeeze for a second, then lower slowly into the stretch. Cables keep tension on the traps at the bottom, where dumbbells go slack.",
+    alts: ["machine-shrug"] },
+  { id: "cable-y-raise", name: "Cable Y-Raise", category: "Back", tier: "A", region: "upper", repTarget: 12,
+    primary: "Lower Traps", secondary: ["Side Delts", "Rear Delts"], image: null,
+    form: "Cross two low cables so you're holding the left cable in your right hand and vice versa. Hinge forward slightly with a flat back. Raise your arms up and out into a Y shape, thumbs pointing up, until your arms are in line with your ears. Lower slowly. Use light weight — this is for the lower traps and shoulder health, not ego.",
+    alts: ["cable-lateral-raise", "reverse-pec-deck"] },
+  { id: "reverse-pec-deck", name: "Reverse Pec Deck", category: "Shoulders", tier: "S", region: "upper", repTarget: 12,
+    primary: "Rear Delts", secondary: ["Upper Back"], image: null,
+    form: "Sit facing the pad with the handles set so your arms start straight out in front at shoulder height. Keeping a slight bend in your elbows, sweep your arms out and back until they're in line with your body. Think about pushing out to the sides rather than squeezing your shoulder blades. Return slowly.",
+    alts: ["cable-rear-delt-fly", "cable-y-raise"] },
+  { id: "machine-preacher-curl", name: "Machine Preacher Curl", category: "Arms", tier: "S", region: "upper",
+    primary: "Biceps", secondary: ["Forearms"], image: null,
+    form: "Adjust the seat so your armpits sit snugly over the top of the pad. Start with your arms almost fully straight. Curl the handles up without lifting your elbows off the pad, squeeze at the top, then lower slowly all the way back into the stretch. The stretched bottom half is where the growth is — don't cut it short.",
+    alts: ["preacher-curl", "cable-curl"] },
+  { id: "cable-curl", name: "Cable Curl", category: "Arms", tier: "A", region: "upper",
+    primary: "Biceps", secondary: ["Forearms"], image: null,
+    form: "Attach a straight or EZ bar to a low cable. Stand tall with your elbows pinned to your sides. Curl the bar up to your shoulders, squeeze, then lower under control until your arms are fully straight. Keep your elbows still — if they drift forward, your front delts are taking over.",
+    alts: ["machine-preacher-curl", "barbell-curl"] },
+  { id: "hack-squat", name: "Hack Squat", category: "Legs", tier: "S+", region: "lower",
+    primary: "Quads", secondary: ["Glutes"], image: null,
+    form: "Set your feet shoulder-width apart in the middle of the platform with your back flat against the pad. Release the safeties and lower until your thighs are at least parallel, letting your knees travel forward over your toes. Drive back up through your whole foot without locking out hard. Re-engage the safeties when you're done.",
+    alts: ["leg-press", "barbell-squat"] },
+  { id: "seated-leg-curl", name: "Seated Leg Curl", category: "Legs", tier: "S+", region: "lower",
+    primary: "Hamstrings", secondary: [], image: null,
+    form: "Adjust the back pad so your knees line up with the machine's pivot point and lock the thigh pad down firmly. Lean your torso slightly forward for a deeper hamstring stretch. Curl your heels down and back as far as possible, squeeze, then return slowly until your legs are almost straight.",
+    alts: ["lying-leg-curls", "romanian-deadlift"] },
+  { id: "machine-calf-raise", name: "Standing Calf Raise Machine", category: "Legs", tier: "A", region: "lower", repTarget: 12,
+    primary: "Calves", secondary: [], image: null,
+    form: "Set the shoulder pads so you start with your knees soft and the balls of your feet on the edge of the platform. Drop your heels as low as they go and pause for a second in the stretch. Push up onto your toes as high as possible, squeeze, then lower slowly. Pausing at the bottom removes the bounce.",
+    alts: ["seated-calf-raise", "standing-calf-raise"] },
+  { id: "seated-calf-raise", name: "Seated Calf Raise", category: "Legs", tier: "A", region: "lower", repTarget: 12,
+    primary: "Calves", secondary: [], image: null,
+    form: "Sit with the pad resting on your lower thighs and the balls of your feet on the platform. Release the safety, drop your heels into a full stretch and pause. Press up as high as you can, squeeze, then lower slowly. The bent-knee position hits the soleus, which the standing version misses.",
+    alts: ["machine-calf-raise", "standing-calf-raise"] },
+  { id: "hip-abduction", name: "Hip Abduction Machine", category: "Legs", tier: "A", region: "lower", repTarget: 12,
+    primary: "Abductors", secondary: ["Glutes"], image: null,
+    form: "Sit in the machine with the pads on the outside of your knees. Push your knees out as wide as possible, pause for a second, then return slowly without letting the weight stack touch. Leaning your torso slightly forward shifts more of the work into the glutes.",
+    alts: ["adductor", "hip-thrust-machine"] },
+  { id: "hip-thrust-machine", name: "Hip Thrust Machine", category: "Legs", tier: "S", region: "lower",
+    primary: "Glutes", secondary: ["Hamstrings"], image: null,
+    form: "Set up with your upper back on the pad and the belt or pad across your hips, feet flat and roughly shoulder-width apart. Tuck your chin and drive your hips up until your body is in a straight line from shoulders to knees. Squeeze your glutes hard at the top, then lower under control.",
+    alts: ["barbell-hip-thrust", "romanian-deadlift"] },
+  { id: "back-extension", name: "45° Back Extension", category: "Back", tier: "A", region: "lower", loadType: "bodyweight_plus",
+    primary: "Lower Back", secondary: ["Glutes", "Hamstrings"], image: null,
+    form: "Set the pad just below your hip crease. Hold a plate to your chest for added weight (log it as +kg). Lower your torso with a neutral spine until you feel a stretch in your hamstrings, then raise back up until your body is in a straight line. Don't hyperextend at the top — stop at straight.",
+    alts: ["romanian-deadlift", "hip-thrust-machine"] },
+  { id: "deadlift", name: "Barbell Deadlift", category: "Back", tier: "S+", region: "lower", repTarget: 6,
+    primary: "Lower Back", secondary: ["Glutes", "Hamstrings", "Upper Back"], image: null,
+    form: "Stand with the bar over your mid-foot, feet hip-width apart. Hinge down and grip just outside your legs. Pull the slack out of the bar, brace your core hard and keep your back flat. Push the floor away with your legs and stand up tall, keeping the bar dragging up your legs. Lower it the same way under control. Stop the set when your back starts to round — this one is taken 1–2 reps short of failure, not to it.",
+    alts: ["romanian-deadlift", "back-extension", "hip-thrust-machine"] },
+  { id: "cable-woodchop", name: "Cable Woodchop (High to Low)", category: "Core", tier: "A", region: "upper", repTarget: 12,
+    primary: "Abs", secondary: [], image: null,
+    form: "Set a cable high and stand side-on with your feet wide. Hold the handle with both hands above your far shoulder, arms almost straight. Rotate your torso and pull the handle down and across your body to the opposite hip, pivoting your back foot. Return slowly. The movement comes from rotating through your trunk — no side bending. Do both sides; log one side's reps.",
+    alts: ["cable-crunch", "hanging-leg-raise"] },
+];
 const EX_BY_ID = Object.fromEntries(EX.map(e => [e.id, e]));
 const CATEGORIES = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core"];
 
 // Seed program — copied into state.program on first run, then becomes user-editable
 // (add/remove exercises per day from the Split tab) and persists from there on.
 const DEFAULT_PROGRAM = {
-  "Push": ["incline-db-press", "dips-chest", "dumbbell-flyes", "low-cable-crossover", "jm-press", "barbell-shoulder-press", "side-lateral-raise", "triceps-extension"],
-  "Pull": ["wide-grip-pulldown", "bent-over-row", "tbar-row", "preacher-curl", "hammer-curls", "cable-rear-delt-fly"],
-  "Legs": ["adductor", "barbell-squat", "sldl", "standing-calf-raise", "leg-extension", "lying-leg-curls", "hanging-leg-raise", "cable-crunch"],
-  "Upper": ["barbell-shoulder-press", "incline-db-press", "dumbbell-flyes", "bent-over-row", "wide-grip-pulldown", "side-lateral-raise", "preacher-curl", "jm-press", "triceps-pushdown", "cable-rear-delt-fly"],
-  "Lower": ["adductor", "leg-extension", "lying-leg-curls", "barbell-squat", "sldl", "standing-calf-raise", "cable-crunch", "hanging-leg-raise"],
+  "Push": ["incline-machine-press", "machine-bench-press", "low-cable-crossover", "machine-shoulder-press", "cable-lateral-raise", "dips-chest", "triceps-extension"],
+  "Pull": ["weighted-pull-ups", "single-arm-cable-pulldown", "chest-supported-row", "seated-cable-rows", "cable-pullover", "machine-shrug", "reverse-pec-deck", "machine-preacher-curl"],
+  "Legs": ["hack-squat", "leg-press", "leg-extension", "seated-leg-curl", "adductor", "machine-calf-raise", "hanging-leg-raise", "cable-crunch"],
+  "Upper": ["incline-machine-press", "neutral-grip-pulldown", "chest-supported-tbar-row", "cable-lateral-raise", "cable-y-raise", "cable-shrug", "cable-curl", "triceps-pushdown"],
+  "Lower": ["deadlift", "hip-thrust-machine", "lying-leg-curls", "leg-press", "hip-abduction", "seated-calf-raise", "hanging-leg-raise", "cable-crunch"],
 };
 const DAY_ORDER = ["Push", "Pull", "Legs", "Upper", "Lower"];
 
@@ -248,12 +349,24 @@ const DEFAULT_STATE = {
   history: {},              // exerciseId -> [{ date, sets:[{weight,reps}], targetMet, warmupRating }]
   sessions: [],             // { id, day, date, durationSec, totalVolume, totalSets, completed }
   program: DEFAULT_PROGRAM, // day -> [exerciseId], user-editable from the Split tab
+  programVersion: PROGRAM_VERSION,
   lastDayIndex: -1,
 };
 
 async function loadState() {
-  const res = await window.storage.get(STORAGE_KEY); // throws if the server can't be reached
-  if (res && res.value) return { ...DEFAULT_STATE, ...JSON.parse(res.value) };
+  try {
+    const res = await window.storage.get(STORAGE_KEY);
+    if (res && res.value) {
+      const saved = { ...DEFAULT_STATE, ...JSON.parse(res.value) };
+      // One-off migration: a saved program from an older split gets replaced by the
+      // new default. History is keyed by exercise id, so all past logs are kept.
+      if (saved.programVersion !== PROGRAM_VERSION) {
+        saved.program = DEFAULT_PROGRAM;
+        saved.programVersion = PROGRAM_VERSION;
+      }
+      return saved;
+    }
+  } catch (e) { /* first run, no key yet */ }
   return DEFAULT_STATE;
 }
 async function saveState(state) {
@@ -322,68 +435,100 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-function incrementFor(region) {
-  return region === "upper" ? 1.25 : 2.5;
+function incrementFor(ex) {
+  // Added load on bodyweight movements goes up in 2.5kg plates/dumbbells.
+  if (ex.loadType === "bodyweight_plus") return 2.5;
+  return ex.region === "upper" ? 1.25 : 2.5;
 }
 
-// Streak counts consecutive workout days walking back from today. A single
-// rest day (no session logged) doesn't break it — two missed days in a row does.
-function computeStreak(sessions) {
-  const trainedDates = new Set(sessions.map(s => s.date.slice(0, 10)));
-  if (trainedDates.size === 0) return 0;
-  let streak = 0;
-  let missedInARow = 0;
-  const cursor = new Date();
-  cursor.setHours(0, 0, 0, 0);
-  for (let i = 0; i < 400; i++) {
-    const iso = cursor.toISOString().slice(0, 10);
-    if (trainedDates.has(iso)) {
-      streak++;
-      missedInARow = 0;
-    } else {
-      missedInARow++;
-      if (missedInARow > 1) break;
-    }
-    cursor.setDate(cursor.getDate() - 1);
+// Per-exercise rep target and set count — fall back to the global defaults.
+const repTargetFor = (ex) => ex.repTarget ?? REP_TARGET;
+const setsFor = (ex) => ex.sets ?? DEFAULT_SETS;
+const isBodyweightPlus = (ex) => ex?.loadType === "bodyweight_plus";
+
+const latestBodyweight = (state) =>
+  state.bodyweightLogs.length ? state.bodyweightLogs[state.bodyweightLogs.length - 1].weight : 0;
+
+// For bodyweight-plus movements the logged weight is the ADDED load, so the real
+// load moved is bodyweight + added. Everything else is just the logged weight.
+const effectiveWeight = (ex, weight, bodyweight) =>
+  isBodyweightPlus(ex) ? (bodyweight || 0) + (weight || 0) : (weight || 0);
+
+// "BW", "BW +5kg" for bodyweight-plus; "62.5kg" for everything else.
+const formatLoad = (ex, weight) => {
+  if (!isBodyweightPlus(ex)) return `${fmt1(weight || 0)}kg`;
+  return weight > 0 ? `BW +${fmt1(weight)}kg` : "BW";
+};
+
+// Weekly streak — weeks run Monday to Sunday (local time). A week counts once you've
+// trained on WEEKLY_TARGET different days. The current week never breaks the streak
+// while it's still in progress; it only adds to it once it hits the target.
+const localDayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; };
+function weekStart(d) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // back to Monday
+  return x.getTime();
+}
+function computeWeeklyStreak(sessions, now = new Date()) {
+  const daysByWeek = new Map();
+  for (const s of sessions) {
+    const wk = weekStart(s.date);
+    if (!daysByWeek.has(wk)) daysByWeek.set(wk, new Set());
+    daysByWeek.get(wk).add(localDayKey(s.date));
   }
-  return streak;
+  const daysIn = (wk) => daysByWeek.get(wk)?.size || 0;
+  const current = weekStart(now);
+  const thisWeek = daysIn(current);
+  let streak = thisWeek >= WEEKLY_TARGET ? 1 : 0;
+  const cursor = new Date(current);
+  for (let i = 0; i < 520; i++) {
+    cursor.setDate(cursor.getDate() - 7);
+    if (daysIn(weekStart(cursor)) >= WEEKLY_TARGET) streak++;
+    else break;
+  }
+  // Best ever run of consecutive completed weeks. A missed week resets the run to 0;
+  // the current in-progress week doesn't reset it.
+  let best = 0;
+  if (daysByWeek.size) {
+    const w = new Date(Math.min(...daysByWeek.keys()));
+    let run = 0;
+    for (let i = 0; i < 1040 && weekStart(w) <= current; i++) {
+      const wk = weekStart(w);
+      if (daysIn(wk) >= WEEKLY_TARGET) { run++; best = Math.max(best, run); }
+      else if (wk !== current) run = 0;
+      w.setDate(w.getDate() + 7);
+    }
+  }
+  return { streak, thisWeek, best, target: WEEKLY_TARGET };
 }
 
 const totalGymHours = (sessions) => sessions.reduce((a, s) => a + (s.durationSec || 0), 0) / 3600;
 
 // Compute previous/current/future progression targets for an exercise from history.
-// Weighted lifts progress in kg; reps-only bodyweight exercises (loadType: "reps")
-// progress in rep count instead — no weight field at all for those.
+// One rule for everything: hit the exercise's rep target on every working set at
+// the current weight → the weight goes up next session. For bodyweight-plus
+// movements (pull-ups, dips, leg raises, back extensions) "weight" is the added
+// load, starting at 0 (bodyweight only).
 function computeTargets(exerciseId, history) {
   const ex = EX_BY_ID[exerciseId];
   const hist = history[exerciseId] || [];
-  const repsOnly = ex.loadType === "reps";
+  const bw = isBodyweightPlus(ex);
+  const reps = repTargetFor(ex);
+  const inc = incrementFor(ex);
 
-  if (repsOnly) {
-    if (hist.length === 0) return { previous: null, current: REP_TARGET, future: REP_TARGET + 1, suggestedReps: REP_TARGET, repsOnly: true };
-    const last = hist[hist.length - 1];
-    const prevEntry = hist.length > 1 ? hist[hist.length - 2] : null;
-    const lastTopReps = Math.max(...last.sets.map(s => s.reps || 0));
-    const current = last.targetMet ? lastTopReps + 1 : lastTopReps;
-    const future = current + 1;
-    const previous = prevEntry ? Math.max(...prevEntry.sets.map(s => s.reps || 0)) : lastTopReps;
-    return { previous, current, future, suggestedReps: current, repsOnly: true };
-  }
-
-  const region = ex.region;
-  const inc = incrementFor(region);
   if (hist.length === 0) {
-    return { previous: null, current: null, future: null, suggestedReps: REP_TARGET, repsOnly: false };
+    return { previous: null, current: bw ? 0 : null, future: bw ? inc : null, suggestedReps: reps, bodyweightPlus: bw };
   }
   const last = hist[hist.length - 1];
   const prevEntry = hist.length > 1 ? hist[hist.length - 2] : null;
   const lastTopWeight = Math.max(...last.sets.map(s => s.weight || 0));
-  // Only bump the weight if last session's top set actually hit the rep target —
-  // otherwise keep recommending the same weight until it does.
+  // Only bump the weight if last session hit the rep target — otherwise keep
+  // recommending the same weight until it does.
   const current = last.targetMet ? +(lastTopWeight + inc).toFixed(2) : lastTopWeight;
   const future = +(current + inc).toFixed(2);
   const previous = prevEntry ? Math.max(...prevEntry.sets.map(s => s.weight || 0)) : lastTopWeight;
-  return { previous, current, future, suggestedReps: REP_TARGET, repsOnly: false };
+  return { previous, current, future, suggestedReps: reps, bodyweightPlus: bw };
 }
 
 /* ============================== BODY MAP SVG ============================== */
@@ -407,6 +552,9 @@ const REGION_PATHS = {
   "Rear Delts": { cx: 60, cy: 76, w: 18, h: 18, mirror: 140 },
   "Lower Back": { cx: 100, cy: 140, w: 40, h: 16 },
   "Adductors": { cx: 100, cy: 210, w: 22, h: 34 },
+  "Abductors": { cx: 80, cy: 178, w: 12, h: 24, mirror: 120 },
+  "Traps": { cx: 100, cy: 64, w: 44, h: 12 },
+  "Lower Traps": { cx: 100, cy: 112, w: 30, h: 14 },
 };
 
 function BodyMap({ primary, secondary = [] }) {
@@ -530,8 +678,8 @@ function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onO
   const heroDay = doneToday ? lastSession.day : nextDay;
   const heroExId = state.program[heroDay][0] || EX[0].id;
 
-  const strengthLifts = ["bench-press", "barbell-squat"];
-  const streak = computeStreak(state.sessions);
+  const strengthLifts = ["incline-machine-press", "hack-squat"];
+  const { streak, thisWeek, best: bestStreak, target: weeklyTarget } = computeWeeklyStreak(state.sessions);
   const hoursTotal = totalGymHours(state.sessions);
 
   return (
@@ -571,7 +719,7 @@ function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onO
         position: "relative", marginBottom: 12, cursor: "pointer", borderRadius: 18,
         overflow: "hidden", height: 190, border: `1px solid ${C.cardBorder}`, background: C.card,
       }}>
-        <HeroImage day={heroDay} fallback={EX_BY_ID[heroExId].image} />
+        <HeroImage day={heroDay} fallback={EX_BY_ID[heroExId]?.image || undefined} />
         <div style={{
           position: "absolute", inset: 0,
           background: `linear-gradient(180deg, rgba(10,10,11,0.15) 0%, rgba(10,10,11,0.55) 55%, rgba(10,10,11,0.94) 100%)`,
@@ -606,9 +754,19 @@ function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onO
             <div style={{ fontSize: 12, color: C.textDim }}>Streak</div>
           </div>
           <div style={{ fontFamily: FONT_MONO, fontSize: 26, fontWeight: 700, color: C.text, marginTop: 4 }}>
-            {streak} <span style={{ fontSize: 13, color: C.textFaint, fontWeight: 400 }}>day{streak === 1 ? "" : "s"}</span>
+            {streak} <span style={{ fontSize: 13, color: C.textFaint, fontWeight: 400 }}>week{streak === 1 ? "" : "s"}</span>
           </div>
-          <div style={{ fontSize: 11, color: C.textFaint, marginTop: 2 }}>rest days don't break it</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
+            {Array.from({ length: weeklyTarget }).map((_, i) => (
+              <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < thisWeek ? C.heart : C.cardBorder }} />
+            ))}
+          </div>
+          <div style={{ fontSize: 11, color: C.textFaint, marginTop: 4 }}>
+            {Math.min(thisWeek, weeklyTarget)}/{weeklyTarget} this week{thisWeek >= weeklyTarget ? " · locked in" : ""}
+          </div>
+          {bestStreak > streak && (
+            <div style={{ fontSize: 11, color: C.textFaint, marginTop: 2 }}>Best: {bestStreak} week{bestStreak === 1 ? "" : "s"}</div>
+          )}
         </Card>
         <Card>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -954,13 +1112,12 @@ function WarmupRating({ value, onChange }) {
   );
 }
 
-function TargetLadder({ targets }) {
-  const { previous, current, future, repsOnly } = targets;
-  const unit = repsOnly ? " reps" : "kg";
+function TargetLadder({ targets, ex }) {
+  const { previous, current, future, suggestedReps } = targets;
   const Row = ({ label, val, style }) => (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 0", ...style }}>
       <span style={{ fontSize: 11, color: C.textFaint, textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</span>
-      <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{val != null ? (repsOnly ? `${val}${unit}` : `${fmt1(val)}${unit}`) : "—"}</span>
+      <span style={{ fontFamily: FONT_MONO, fontSize: 13 }}>{val != null ? formatLoad(ex, val) : "—"}</span>
     </div>
   );
   return (
@@ -968,18 +1125,18 @@ function TargetLadder({ targets }) {
       <Row label="Future" val={future} style={{ color: C.textFaint, opacity: 0.7 }} />
       <Row label="Current Target" val={current} style={{ color: C.green, fontWeight: 700 }} />
       <Row label="Previous" val={previous} style={{ color: C.textDim }} />
+      <div style={{ fontSize: 11, color: C.textFaint, paddingTop: 4 }}>Hit {suggestedReps} reps on every set to move up</div>
     </div>
   );
 }
 
-function SetRow({ set, idx, onChange, onToggle, onRemove, repsOnly }) {
+function SetRow({ set, idx, onChange, onToggle, onRemove, bodyweightPlus }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderTop: `1px solid ${C.cardBorder}` }}>
       <div style={{ width: 50, fontSize: 12, color: C.textDim, fontFamily: FONT_MONO }}>Set {idx + 1}</div>
-      {!repsOnly && (
-        <input type="number" value={set.weight} onChange={e => onChange({ ...set, weight: parseFloat(e.target.value) || 0 })}
-          onFocus={e => e.target.select()} placeholder="kg" style={inputStyle} />
-      )}
+      {bodyweightPlus && <div style={{ fontSize: 11, color: C.textFaint, fontFamily: FONT_MONO, flexShrink: 0 }}>BW +</div>}
+      <input type="number" inputMode="decimal" value={set.weight} onChange={e => onChange({ ...set, weight: parseFloat(e.target.value) || 0 })}
+        onFocus={e => e.target.select()} placeholder={bodyweightPlus ? "+kg" : "kg"} style={inputStyle} />
       <input type="number" value={set.reps} onChange={e => onChange({ ...set, reps: parseInt(e.target.value) || 0 })}
         onFocus={e => e.target.select()} placeholder="reps" style={inputStyle} />
       <button onClick={onToggle} style={{
@@ -1000,7 +1157,7 @@ const inputStyle = {
 
 function ExerciseCard({ item, history, expanded, onToggleExpand, onUpdate, onStartRest }) {
   const ex = EX_BY_ID[item.exerciseId];
-  const repsOnly = ex.loadType === "reps";
+  const bodyweightPlus = isBodyweightPlus(ex);
   const targets = computeTargets(item.exerciseId, history);
   const completedCount = item.sets.filter(s => s.done).length;
   const allDone = item.sets.length > 0 && completedCount === item.sets.length;
@@ -1019,12 +1176,12 @@ function ExerciseCard({ item, history, expanded, onToggleExpand, onUpdate, onSta
     if (!item.sets[i].done) onStartRest(REST_SECONDS);
   };
   const removeSet = (i) => onUpdate({ ...item, sets: item.sets.filter((_, idx) => idx !== i) });
-  const addSet = () => onUpdate({ ...item, sets: [...item.sets, { weight: repsOnly ? 0 : (targets.current || 0), reps: targets.suggestedReps || REP_TARGET, done: false }] });
+  const addSet = () => onUpdate({ ...item, sets: [...item.sets, { weight: targets.current || 0, reps: targets.suggestedReps, done: false }] });
 
   return (
     <Card style={{ marginBottom: 12, padding: 0, overflow: "hidden" }}>
       <div onClick={onToggleExpand} style={{ padding: 14, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", gap: 10 }}>
-        <img src={ex.image} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+        <img src={ex.image || undefined} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
           style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1032,10 +1189,8 @@ function ExerciseCard({ item, history, expanded, onToggleExpand, onUpdate, onSta
             {allDone && <Check size={14} color={C.green} />}
           </div>
           <div style={{ fontSize: 12, color: C.textDim, marginTop: 2 }}>
-            Target: {ex.primary} · Sets: {item.sets.length}
-            {lastEntry && (repsOnly
-              ? ` · Last: ${Math.max(...lastEntry.sets.map(s => s.reps || 0))} reps`
-              : ` · Last: ${fmt1(Math.max(...lastEntry.sets.map(s => s.weight || 0)))}kg x ${lastEntry.sets.slice(-1)[0]?.reps ?? "—"}`)}
+            Target: {ex.primary} · {item.sets.length} × {repTargetFor(ex)}
+            {lastEntry && ` · Last: ${formatLoad(ex, Math.max(...lastEntry.sets.map(s => s.weight || 0)))} × ${lastEntry.sets.slice(-1)[0]?.reps ?? "—"}`}
           </div>
         </div>
         <ChevronDown size={18} color={C.textDim} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
@@ -1043,7 +1198,7 @@ function ExerciseCard({ item, history, expanded, onToggleExpand, onUpdate, onSta
 
       {expanded && (
         <div style={{ padding: "0 14px 14px" }}>
-          <TargetLadder targets={targets} />
+          <TargetLadder targets={targets} ex={ex} />
 
           {!item.warmupDone ? (
             <div style={{ marginTop: 12, padding: 10, background: C.bg2, borderRadius: 10 }}>
@@ -1058,7 +1213,7 @@ function ExerciseCard({ item, history, expanded, onToggleExpand, onUpdate, onSta
 
           <div style={{ marginTop: 10 }}>
             {item.sets.map((s, i) => (
-              <SetRow key={i} set={s} idx={i} repsOnly={repsOnly} onChange={(ns) => updateSet(i, ns)} onToggle={() => toggleSet(i)} onRemove={() => removeSet(i)} />
+              <SetRow key={i} set={s} idx={i} bodyweightPlus={bodyweightPlus} onChange={(ns) => updateSet(i, ns)} onToggle={() => toggleSet(i)} onRemove={() => removeSet(i)} />
             ))}
           </div>
           <button onClick={addSet} style={{
@@ -1082,7 +1237,11 @@ function WorkoutScreen({ state, session, setSession, onEndSession, onStartRest }
   }
   const totalSets = session.exercises.reduce((a, e) => a + e.sets.length, 0);
   const doneSets = session.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0);
-  const totalVolume = session.exercises.reduce((a, e) => a + e.sets.reduce((s2, s) => s2 + (s.done ? s.weight * s.reps : 0), 0), 0);
+  const bodyweight = latestBodyweight(state);
+  const totalVolume = Math.round(session.exercises.reduce((a, e) => {
+    const ex = EX_BY_ID[e.exerciseId];
+    return a + e.sets.reduce((s2, s) => s2 + (s.done ? effectiveWeight(ex, s.weight, bodyweight) * s.reps : 0), 0);
+  }, 0));
   const elapsedMin = Math.round((Date.now() - session.startTime) / 60000);
 
   const updateExercise = (idx, newItem) => {
@@ -1166,7 +1325,7 @@ function SplitScreen({ program, onAddExercise, onRemoveExercise, onMoveExercise,
                 }}><ChevronDown size={14} /></button>
               </div>
               <div onClick={() => onOpenExercise(id)} style={{ flex: 1, minWidth: 0, display: "flex", gap: 12, alignItems: "center", cursor: "pointer" }}>
-                <img src={ex.image} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+                <img src={ex.image || undefined} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
                   style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 15, color: C.text }}>{ex.name}</div>
@@ -1216,7 +1375,7 @@ function SplitScreen({ program, onAddExercise, onRemoveExercise, onMoveExercise,
           const ex = EX_BY_ID[id];
           return (
             <Card key={id} onClick={() => onOpenExercise(id)} style={{ marginBottom: 10, cursor: "pointer", display: "flex", gap: 12, alignItems: "center", padding: 10 }}>
-              <img src={ex.image} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+              <img src={ex.image || undefined} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
                 style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 15, color: C.text }}>{ex.name}</div>
@@ -1253,7 +1412,7 @@ function SplitDayCard({ day, program, onTap, onHold }) {
     <Card {...pressHandlers} style={{
       marginBottom: 10, cursor: "pointer", display: "flex", gap: 12, alignItems: "center", padding: 10, userSelect: "none",
     }}>
-      <img src={EX_BY_ID[program[day][0] || EX[0].id].image} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+      <img src={EX_BY_ID[program[day][0]]?.image || undefined} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
         style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 17, color: C.text }}>{day}</div>
@@ -1296,7 +1455,7 @@ function ExercisePicker({ existingIds, onAdd, onClose }) {
             <div key={ex.id} style={{
               display: "flex", gap: 12, alignItems: "center", padding: "8px 0", borderTop: `1px solid ${C.cardBorder}`,
             }}>
-              <img src={ex.image} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+              <img src={ex.image || undefined} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
                 style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", background: C.card, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, color: C.text }}>{ex.name}</div>
@@ -1334,7 +1493,7 @@ function LibraryScreen({ onOpenExercise }) {
       </div>
       {list.map(ex => (
         <Card key={ex.id} onClick={() => onOpenExercise(ex.id)} style={{ marginBottom: 10, cursor: "pointer", display: "flex", gap: 12, alignItems: "center", padding: 10 }}>
-          <img src={ex.image} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+          <img src={ex.image || undefined} alt={ex.name} loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
             style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 15, color: C.text }}>{ex.name}</div>
@@ -1367,13 +1526,13 @@ function ExerciseDetail({ exerciseId, history, onClose, onOpen }) {
           <button onClick={onClose} style={{ background: "none", border: "none", color: C.textDim, cursor: "pointer" }}><X size={22} /></button>
         </div>
 
-        <img src={ex.image} alt={ex.name} onError={(e) => { e.target.style.display = "none"; }}
+        <img src={ex.image || undefined} alt={ex.name} onError={(e) => { e.target.style.display = "none"; }}
           style={{ width: "100%", height: 200, objectFit: "cover", borderRadius: 12, background: C.bg2, marginTop: 12 }} />
-        <div style={{ fontSize: 10, color: C.textFaint, marginTop: 4, marginBottom: 6 }}>Photo: free-exercise-db (public domain)</div>
+        {ex.image && <div style={{ fontSize: 10, color: C.textFaint, marginTop: 4, marginBottom: 6 }}>Photo: free-exercise-db (public domain)</div>}
 
         <BodyMap primary={ex.primary} secondary={ex.secondary} />
 
-        <div style={{ fontSize: 12, color: C.textDim, marginBottom: 4 }}>Primary: {ex.primary}</div>
+        <div style={{ fontSize: 12, color: C.textDim, marginBottom: 4 }}>Primary: {ex.primary} · {setsFor(ex)} sets × {repTargetFor(ex)} reps{isBodyweightPlus(ex) ? " · bodyweight + added load" : ""}</div>
         {ex.secondary.length > 0 && <div style={{ fontSize: 12, color: C.textDim, marginBottom: 12 }}>Secondary: {ex.secondary.join(", ")}</div>}
 
         <div style={{ fontFamily: FONT_DISPLAY, fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 6 }}>Form Guide</div>
@@ -1383,9 +1542,7 @@ function ExerciseDetail({ exerciseId, history, onClose, onOpen }) {
           <>
             <div style={{ fontFamily: FONT_DISPLAY, fontSize: 14, fontWeight: 700, color: C.text, marginBottom: 6 }}>Recent Top Set</div>
             <div style={{ fontFamily: FONT_MONO, fontSize: 13, color: C.green, marginBottom: 16 }}>
-              {ex.loadType === "reps"
-                ? `${Math.max(...hist.slice(-1)[0].sets.map(s => s.reps || 0))} reps on ${shortDate(hist.slice(-1)[0].date)}`
-                : `${fmt1(Math.max(...hist.slice(-1)[0].sets.map(s => s.weight || 0)))}kg on ${shortDate(hist.slice(-1)[0].date)}`}
+              {`${formatLoad(ex, Math.max(...hist.slice(-1)[0].sets.map(s => s.weight || 0)))} × ${Math.max(...hist.slice(-1)[0].sets.map(s => s.reps || 0))} on ${shortDate(hist.slice(-1)[0].date)}`}
             </div>
           </>
         )}
@@ -1420,12 +1577,17 @@ function HistoryScreen({ state }) {
   const withData = EX.filter(e => state.history[e.id]?.length);
   const [selected, setSelected] = useState(withData[0]?.id || EX[0].id);
   const hist = state.history[selected] || [];
-  const repsOnly = EX_BY_ID[selected]?.loadType === "reps";
+  const selEx = EX_BY_ID[selected];
+  const bodyweightPlus = isBodyweightPlus(selEx);
+  const bodyweight = latestBodyweight(state);
+  // Old reps-only logs (before bodyweight-plus) have no added load anywhere —
+  // chart reps for those so the history still shows progress.
+  const repsOnly = bodyweightPlus && hist.length > 0 && hist.every(h => h.sets.every(s => !s.weight));
   const chartData = hist.map(h => ({
     date: shortDate(h.date),
     weight: Math.max(...h.sets.map(s => s.weight || 0)),
     reps: Math.max(...h.sets.map(s => s.reps || 0)),
-    volume: h.sets.reduce((a, s) => a + s.weight * s.reps, 0),
+    volume: Math.round(h.sets.reduce((a, s) => a + effectiveWeight(selEx, s.weight, bodyweight) * s.reps, 0)),
   }));
 
   return (
@@ -1458,7 +1620,7 @@ function HistoryScreen({ state }) {
       ) : (
         <>
           <Card style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 12, color: C.textDim, marginBottom: 8 }}>Strength (top set, kg)</div>
+            <div style={{ fontSize: 12, color: C.textDim, marginBottom: 8 }}>{bodyweightPlus ? "Added load (top set, kg)" : "Strength (top set, kg)"}</div>
             <ResponsiveContainer width="100%" height={180}>
               <LineChart data={chartData}>
                 <CartesianGrid stroke={C.cardBorder} strokeDasharray="3 3" />
@@ -1488,7 +1650,7 @@ function HistoryScreen({ state }) {
 }
 
 /* ============================== PROFILE SCREEN ============================== */
-function ProfileScreen({ state, onLogWeight, onDeleteBodyweightLog, onOpenSession, onDeleteSession, onAddManualSession, onResetAllData }) {
+function ProfileScreen({ user, onLogout, state, onLogWeight, onDeleteBodyweightLog, onOpenSession, onDeleteSession, onAddManualSession, onResetAllData }) {
   const [weight, setWeight] = useState("");
   const chartData = state.bodyweightLogs.map(l => ({ date: shortDate(l.date), weight: l.weight }));
 
@@ -1504,7 +1666,19 @@ function ProfileScreen({ state, onLogWeight, onDeleteBodyweightLog, onOpenSessio
 
   return (
     <div style={{ padding: "20px 16px 100px" }}>
-      <img src={logo} alt="GymAI" style={{ width: 48, height: 48, borderRadius: 10, objectFit: "cover" }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+        <img src={logo} alt="Corazon" style={{ width: 48, height: 48, borderRadius: 10, objectFit: "cover" }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 11, color: C.textFaint, textTransform: "uppercase", letterSpacing: 1 }}>Signed in as</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 17, fontWeight: 700, color: C.text }}>{user?.username ?? "—"}</div>
+        </div>
+        {onLogout && (
+          <button onClick={() => { if (window.confirm("Log out of Corazon?")) onLogout(); }} style={{
+            padding: "8px 14px", borderRadius: 10, border: `1px solid ${C.cardBorder}`, background: "transparent",
+            color: C.textDim, fontSize: 13, cursor: "pointer", flexShrink: 0,
+          }}>Log out</button>
+        )}
+      </div>
 
       <Card style={{ marginBottom: 14 }}>
         <div style={{ fontSize: 13, color: C.textDim, marginBottom: 10 }}>Log Bodyweight</div>
@@ -1630,7 +1804,7 @@ function SessionDetail({ session, onClose, onDelete }) {
             return (
               <div key={i} style={{ marginBottom: 14, paddingBottom: 14, borderBottom: `1px solid ${C.cardBorder}` }}>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }}>
-                  <img src={ex.image} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
+                  <img src={ex.image || undefined} alt="" loading="lazy" onError={(e) => { e.target.style.display = "none"; }}
                     style={{ width: 40, height: 40, borderRadius: 8, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
                   <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 14, color: C.text }}>{ex.name}</div>
                 </div>
@@ -1638,7 +1812,7 @@ function SessionDetail({ session, onClose, onDelete }) {
                   <div key={j} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.textDim, padding: "3px 0 3px 50px" }}>
                     <span>Set {j + 1}</span>
                     <span style={{ fontFamily: FONT_MONO, color: C.text }}>
-                      {ex.loadType === "reps" ? `${set.reps} reps` : `${fmt1(set.weight)}kg × ${set.reps}`}
+                      {`${formatLoad(ex, set.weight)} × ${set.reps}`}
                     </span>
                   </div>
                 ))}
@@ -1656,6 +1830,36 @@ function SessionDetail({ session, onClose, onDelete }) {
             background: "transparent", color: C.red, fontSize: 13, cursor: "pointer", fontWeight: 600,
           }}>Delete this log</button>
       </div>
+    </div>
+  );
+}
+
+/* ============================== WEEK ACHIEVEMENT ============================== */
+// Shown when a finished session completes the 5th training day of the week.
+// Streaks restart at week 1 after a missed week, but the best run is always shown.
+function AchievementModal({ week, best, isRecord, onClose }) {
+  return (
+    <div style={{
+      position: "fixed", inset: 0, background: C.bg, zIndex: 80, display: "flex", flexDirection: "column",
+      alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center",
+    }}>
+      <Heart size={56} color={C.heart} fill={C.heart} />
+      <div style={{ fontFamily: FONT_MONO, fontSize: 12, color: C.textDim, letterSpacing: 2, marginTop: 24 }}>ACHIEVEMENT UNLOCKED</div>
+      <div style={{ fontFamily: FONT_DISPLAY, fontSize: 40, fontWeight: 700, color: C.green, marginTop: 8, lineHeight: 1.05 }}>
+        WEEK {week}<br />COMPLETE
+      </div>
+      <div style={{ fontSize: 15, color: C.text, marginTop: 16 }}>
+        Well done — {WEEKLY_TARGET} sessions this week{week > 1 ? `, ${week} weeks in a row` : ""}.
+      </div>
+      <div style={{ fontSize: 13, color: C.textDim, marginTop: 8 }}>
+        {isRecord
+          ? (week > 1 ? "New personal best streak." : "First week down. Keep it going.")
+          : `Your best is ${best} weeks — ${best - week + 1} more to beat it.`}
+      </div>
+      <button onClick={onClose} style={{
+        marginTop: 36, padding: "14px 40px", borderRadius: 14, border: `1px solid ${C.green}`,
+        background: "transparent", color: C.green, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15, cursor: "pointer",
+      }}>CONTINUE</button>
     </div>
   );
 }
@@ -1742,7 +1946,7 @@ function BottomNav({ tab, setTab }) {
 }
 
 /* ============================== ROOT APP ============================== */
-export default function GymAI() {
+export default function GymAI({ user, onLogout }) {
   const [state, setState] = useState(DEFAULT_STATE);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState("home");
@@ -1754,11 +1958,11 @@ export default function GymAI() {
   const [foodRefreshKey, setFoodRefreshKey] = useState(0);
   const [showEndModal, setShowEndModal] = useState(false);
   const [restSeconds, setRestSeconds] = useState(null);
+  const [achievement, setAchievement] = useState(null);
   const restRef = useRef(null);
   const wakeLockRef = useRef(null);
 
-  const [loadError, setLoadError] = useState(null);
-  useEffect(() => { loadState().then(s => { setState(s); setLoaded(true); }).catch(e => setLoadError(String(e.message || e))); }, []);
+  useEffect(() => { loadState().then(s => { setState(s); setLoaded(true); }); }, []);
   useEffect(() => { if (loaded) saveState(state); }, [state, loaded]);
 
   // Resume whatever workout was mid-flight if the tab got reloaded (screen lock, low memory, etc.)
@@ -1809,19 +2013,15 @@ export default function GymAI() {
   }, [restSeconds]);
 
   const startWorkout = (day) => {
-    const exerciseIds = state.program[day];
+    const exerciseIds = state.program[day].filter(id => EX_BY_ID[id]);
     const exercises = exerciseIds.map(id => {
       const ex = EX_BY_ID[id];
       const targets = computeTargets(id, state.history);
-      const repsOnly = ex.loadType === "reps";
-      const w = repsOnly ? 0 : (targets.current ?? (ex.region === "lower" ? 40 : 20));
-      const reps = repsOnly ? (targets.current ?? REP_TARGET) : (targets.suggestedReps ?? REP_TARGET);
+      const w = targets.current ?? (ex.region === "lower" ? 40 : 20);
+      const reps = targets.suggestedReps;
       return {
         exerciseId: id, expanded: false, warmupDone: false, warmupRating: null,
-        sets: [
-          { weight: w, reps, done: false },
-          { weight: w, reps, done: false },
-        ],
+        sets: Array.from({ length: setsFor(ex) }, () => ({ weight: w, reps, done: false })),
       };
     });
     exercises[0].expanded = true;
@@ -1835,6 +2035,14 @@ export default function GymAI() {
     const sessionId = Date.now();
     const durationSec = Math.round((Date.now() - session.startTime) / 1000);
 
+    // Did this session complete the week? Compare the weekly streak before and after.
+    const before = computeWeeklyStreak(state.sessions);
+    const after = computeWeeklyStreak([...state.sessions, { date: new Date().toISOString() }]);
+    if (before.thisWeek < WEEKLY_TARGET && after.thisWeek >= WEEKLY_TARGET) {
+      setAchievement({ week: after.streak, best: before.best, isRecord: after.streak > before.best });
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 120]);
+    }
+
     setState(s => {
       const newHistory = { ...s.history };
       const loggedExercises = [];
@@ -1843,16 +2051,11 @@ export default function GymAI() {
         if (doneSets.length === 0) return;
         const ex = EX_BY_ID[item.exerciseId];
         const targets = computeTargets(item.exerciseId, s.history);
-        let targetMet;
-        if (ex.loadType === "reps") {
-          // Reps-only: met once every set hits the current rep target — no weight involved.
-          targetMet = targets.current == null ? true : doneSets.every(x => x.reps >= targets.current);
-        } else {
-          const topWeight = Math.max(...doneSets.map(x => x.weight));
-          // Weighted lifts: only counts if the top set both matched the target weight
-          // AND every set actually hit the fixed rep target — not just "same as last time".
-          targetMet = targets.current == null ? true : (topWeight >= targets.current && doneSets.every(x => x.reps >= REP_TARGET));
-        }
+        // Same rule for every exercise: the top set matched the target weight AND every
+        // set hit this exercise's rep target. For bodyweight-plus, weight = added load.
+        const topWeight = Math.max(...doneSets.map(x => x.weight || 0));
+        const allHitReps = doneSets.every(x => x.reps >= repTargetFor(ex));
+        const targetMet = targets.current == null ? allHitReps : (topWeight >= targets.current && allHitReps);
         const entry = {
           date: new Date().toISOString(),
           sets: doneSets.map(x => ({ weight: x.weight, reps: x.reps })),
@@ -1863,7 +2066,11 @@ export default function GymAI() {
       });
 
       const totalSets = loggedExercises.reduce((a, e) => a + e.sets.length, 0);
-      const totalVolume = loggedExercises.reduce((a, e) => a + e.sets.reduce((s2, x) => s2 + x.weight * x.reps, 0), 0);
+      const bodyweight = latestBodyweight(s);
+      const totalVolume = Math.round(loggedExercises.reduce((a, e) => {
+        const ex = EX_BY_ID[e.exerciseId];
+        return a + e.sets.reduce((s2, x) => s2 + effectiveWeight(ex, x.weight, bodyweight) * x.reps, 0);
+      }, 0));
       const dayIdx = DAY_ORDER.indexOf(session.day);
 
       return {
@@ -1951,15 +2158,8 @@ export default function GymAI() {
     [list[index], list[target]] = [list[target], list[index]];
     return { ...s, program: { ...s.program, [day]: list } };
   });
-  const resetProgram = () => setState(s => ({ ...s, program: DEFAULT_PROGRAM }));
+  const resetProgram = () => setState(s => ({ ...s, program: DEFAULT_PROGRAM, programVersion: PROGRAM_VERSION }));
 
-  if (loadError) {
-    return <div style={{ background: C.bg, minHeight: "100vh", display: "flex", flexDirection: "column", gap: 16, alignItems: "center", justifyContent: "center", color: C.text, fontFamily: FONT_BODY, padding: 24, textAlign: "center" }}>
-      <div>Couldn't load your data. Nothing has been changed.</div>
-      <div style={{ color: C.textDim, fontSize: 13 }}>{loadError}</div>
-      <button onClick={() => window.location.reload()} style={{ padding: "12px 24px", borderRadius: 12, border: "none", background: "#E8B23A", fontWeight: 700 }}>Retry</button>
-    </div>;
-  }
   if (!loaded) {
     return <div style={{ background: C.bg, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: C.textDim, fontFamily: FONT_BODY }}>Loading Corazon…</div>;
   }
@@ -1982,11 +2182,12 @@ export default function GymAI() {
       {tab === "workout" && <WorkoutScreen state={state} session={session} setSession={setSession} onEndSession={handleEndSession} onStartRest={startRest} />}
       {tab === "library" && <LibraryScreen onOpenExercise={setDetailId} />}
       {tab === "history" && <HistoryScreen state={state} />}
-      {tab === "profile" && <ProfileScreen state={state} onLogWeight={logWeight} onDeleteBodyweightLog={deleteBodyweightLog} onOpenSession={setReviewSession} onDeleteSession={deleteSession} onAddManualSession={addManualSession} onResetAllData={resetAllData} />}
+      {tab === "profile" && <ProfileScreen user={user} onLogout={onLogout} state={state} onLogWeight={logWeight} onDeleteBodyweightLog={deleteBodyweightLog} onOpenSession={setReviewSession} onDeleteSession={deleteSession} onAddManualSession={addManualSession} onResetAllData={resetAllData} />}
 
       {detailId && <ExerciseDetail exerciseId={detailId} history={state.history} onClose={() => setDetailId(null)} onOpen={setDetailId} />}
       {reviewSession && <SessionDetail session={reviewSession} onClose={() => setReviewSession(null)} onDelete={deleteSession} />}
       {showFoodLog && <FoodLogSheet onClose={() => setShowFoodLog(false)} onChanged={() => setFoodRefreshKey(k => k + 1)} />}
+      {achievement && <AchievementModal {...achievement} onClose={() => setAchievement(null)} />}
       {showEndModal && <EndSessionModal allComplete={allComplete} onContinue={() => setShowEndModal(false)} onFinish={finishSession} />}
 
       {/* Overlay tracks the same max-width column instead of the raw browser window,

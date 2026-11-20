@@ -1,35 +1,34 @@
-// Replaces the old localStorage-based shim. Same window.storage interface the
-// app already expects (get/set/delete/list), just backed by the MySQL API on
-// Railway now instead of the browser. Drop this in as src/storage.js.
-//
-// Requires two Vite env vars, set in a .env file at the project root (and as
-// build-time environment variables in Netlify's site settings):
-//   VITE_API_URL=https://your-corazon-server.up.railway.app
-//   VITE_API_TOKEN=the-same-long-random-string-you-set-as-API_TOKEN-on-the-server
-//
-// Note: Vite bakes VITE_ variables into the shipped JS bundle at build time.
-// Anyone who opens devtools on your deployed site can read this token — it
-// keeps random strangers off your API, it is not real security. Fine for a
-// personal project; don't reuse this token anywhere sensitive.
+// window.storage (get/set/delete/list) backed by the Corazon API, plus window.auth.
+// Auth is an httpOnly session cookie set by /api/auth/login — nothing secret
+// is baked into this bundle any more.
 
-const API_URL = import.meta.env.VITE_API_URL;
-const API_TOKEN = import.meta.env.VITE_API_TOKEN;
+const API_URL = import.meta.env.VITE_API_URL || "/api";
 
 let readFailed = false;
+
+function call(path, options = {}) {
+  return fetch(`${API_URL}${path}`, {
+    ...options,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+}
+
 async function request(path, options = {}) {
   const isRead = !options.method || options.method === "GET";
   if (!isRead && readFailed) throw new Error("Writes blocked: a load failed, reload the app");
   let res;
   try {
-    res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${API_TOKEN}`,
-      ...(options.headers || {}),
-    },
-  });
-  } catch (e) { if (isRead) readFailed = true; throw e; }
+    res = await call(path, options);
+  } catch (e) {
+    if (isRead) readFailed = true;
+    throw e;
+  }
+  if (res.status === 401) {
+    if (isRead) readFailed = true;
+    window.dispatchEvent(new Event("corazon:signed-out"));
+    throw new Error("Signed out");
+  }
   if (res.status === 404) return null;
   if (!res.ok && isRead) readFailed = true;
   if (!res.ok) throw new Error(`Storage request failed: ${res.status}`);
@@ -51,5 +50,37 @@ window.storage = {
   },
   async list(prefix = "") {
     return request(`/storage?prefix=${encodeURIComponent(prefix)}`);
+  },
+};
+
+async function authPost(path, body) {
+  const res = await call(path, { method: "POST", body: JSON.stringify(body || {}) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed: ${res.status}`);
+  return data;
+}
+
+window.auth = {
+  async me() {
+    const res = await call("/auth/me");
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    return res.json(); // { user: {id, username} | null, signupOpen }
+  },
+  async login(username, password) {
+    const data = await authPost("/auth/login", { username, password });
+    readFailed = false; // the app remounts and reloads its data after sign-in
+    return data;
+  },
+  async register(username, password) {
+    const data = await authPost("/auth/register", { username, password });
+    readFailed = false;
+    return data;
+  },
+  async logout() {
+    await authPost("/auth/logout").catch(() => {});
+    window.location.reload();
+  },
+  changePassword(currentPassword, newPassword) {
+    return authPost("/auth/password", { currentPassword, newPassword });
   },
 };
