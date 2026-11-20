@@ -1,0 +1,84 @@
+.cz-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0a;
+  transition: opacity 450ms ease;
+}
+
+.cz-splash.cz-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cz-logo {
+  position: relative;
+  width: min(44vw, 180px);
+  aspect-ratio: 1 / 1;
+  animation: cz-in 300ms ease-out both;
+}
+
+.cz-base,
+.cz-fill {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* The empty "cup": logo in a dark grey before it fills. */
+.cz-base {
+  background: #262626;
+}
+
+.cz-fill {
+  overflow: hidden;
+}
+
+/* Gold liquid rising from the bottom. Goes past 100% so the wave clears the top. */
+.cz-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  background: #d4af37;
+  animation: cz-rise 2300ms cubic-bezier(0.45, 0.05, 0.35, 1) 300ms forwards;
+}
+
+/* Wave on the liquid's surface, sliding sideways so it looks like it's moving. */
+.cz-wave {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 200%;
+  height: 14px;
+  fill: #d4af37;
+  animation: cz-slosh 1100ms linear infinite;
+}
+
+@keyframes cz-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes cz-rise {
+  to { height: 112%; }
+}
+
+@keyframes cz-slosh {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-logo, .cz-liquid, .cz-wave { animation: none; }
+  .cz-liquid { height: 100%; }
+}

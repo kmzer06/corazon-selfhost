@@ -4,6 +4,7 @@ import "./index.css";
 import "./storage.js";
 import App from "./App.jsx";
 import Login from "./Login.jsx";
+import Splash from "./Splash.jsx";
 
 const center = {
   minHeight: "100dvh", display: "flex", flexDirection: "column", gap: 12,
@@ -32,7 +33,8 @@ function AuthGate() {
     return () => window.removeEventListener("corazon:signed-out", onSignedOut);
   }, []);
 
-  if (state.status === "loading") return <div style={center}>Loading…</div>;
+  // The splash screen covers start-up, so the loading state is just a black screen.
+  if (state.status === "loading") return <div style={{ ...center, background: "#0a0a0a" }} />;
   if (state.status === "error") {
     return (
       <div style={center}>
@@ -53,8 +55,19 @@ function AuthGate() {
   return <App key={state.user.id} user={state.user} onLogout={() => window.auth.logout()} />;
 }
 
+// The app (and sign-in check) loads underneath while the splash plays on top.
+function Root() {
+  const [showSplash, setShowSplash] = useState(true);
+  return (
+    <>
+      <AuthGate />
+      {showSplash && <Splash onDone={() => setShowSplash(false)} />}
+    </>
+  );
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <AuthGate />
+    <Root />
   </StrictMode>,
 );
