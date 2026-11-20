@@ -1,6 +1,5 @@
 # Corazon — self-hosted on the Book 3
 
-Same app, now running on your own server instead of Netlify + Render + Aiven.
 
     Phone/browser ──HTTPS──▶ Tailscale Funnel ──▶ web (nginx :8080)
                                                      ├─ /        React app
