@@ -1,34 +1,9 @@
 import { useState } from "react";
-import logo from "./assets/logo.png";
+import { motion } from "framer-motion";
+import logoGold from "./assets/logo-gold.png";
 
-const s = {
-  page: {
-    minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center",
-    padding: 24, background: "#0b0b0f", color: "#f2f2f5",
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-  },
-  card: { width: "100%", maxWidth: 360, display: "flex", flexDirection: "column", gap: 14 },
-  logo: { width: 72, height: 72, objectFit: "contain", alignSelf: "center", marginBottom: 4 },
-  title: { margin: 0, fontSize: 24, fontWeight: 700, textAlign: "center" },
-  sub: { margin: 0, fontSize: 14, color: "#9a9aa5", textAlign: "center" },
-  label: { display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: "#b5b5c0" },
-  input: {
-    fontSize: 16, padding: "12px 14px", borderRadius: 10, border: "1px solid #2a2a33",
-    background: "#15151b", color: "#f2f2f5", outline: "none",
-  },
-  button: {
-    fontSize: 16, fontWeight: 600, padding: "13px 14px", borderRadius: 10, border: "none",
-    background: "#e5484d", color: "#fff", cursor: "pointer", marginTop: 4,
-  },
-  link: {
-    background: "none", border: "none", color: "#9a9aa5", fontSize: 14,
-    cursor: "pointer", padding: 4, textDecoration: "underline",
-  },
-  error: {
-    margin: 0, fontSize: 14, color: "#ff8a8d", background: "#2a1416",
-    padding: "10px 12px", borderRadius: 8,
-  },
-};
+const EASE = [0.22, 1, 0.36, 1];
+const item = { hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } } };
 
 export default function Login({ signupOpen, expired, onSignedIn }) {
   const [mode, setMode] = useState("login");
@@ -52,43 +27,37 @@ export default function Login({ signupOpen, expired, onSignedIn }) {
   }
 
   return (
-    <div style={s.page}>
-      <form style={s.card} onSubmit={submit}>
-        <img src={logo} alt="" style={s.logo} />
-        <h1 style={s.title}>Corazon</h1>
-        <p style={s.sub}>{mode === "login" ? "Sign in to your training log" : "Create your account"}</p>
+    <div className="app">
+      <motion.form className="auth" onSubmit={submit} initial="hidden" animate="visible"
+        variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.06 } } }}>
+        <motion.div className="auth-brand" variants={item}><img className="logo" src={logoGold} alt="Corazon" /></motion.div>
+        <motion.div className="auth-heading" variants={item}>
+          <h1>{mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}</h1>
+          <p>{mode === "login" ? "Sign in to your training log." : "Pick a username and a password of at least 8 characters."}</p>
+        </motion.div>
 
-        {error && <p style={s.error} role="alert">{error}</p>}
-
-        <label style={s.label}>
-          Username
-          <input
-            style={s.input} value={username} onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required
-          />
-        </label>
-        <label style={s.label}>
-          Password
-          <input
-            style={s.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            minLength={mode === "login" ? undefined : 8} required
-          />
-        </label>
-
-        <button style={{ ...s.button, opacity: busy ? 0.6 : 1 }} disabled={busy}>
-          {busy ? "…" : mode === "login" ? "Sign in" : "Create account"}
-        </button>
-
-        {signupOpen && (
-          <button
-            type="button" style={s.link}
-            onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
-          >
-            {mode === "login" ? "New here? Create an account" : "Have an account? Sign in"}
-          </button>
+        {error && (
+          <motion.p className="auth-error" role="alert" initial={{ opacity: 0, x: 0 }} animate={{ opacity: 1, x: [0, -6, 6, -5, 5, 0] }}
+            transition={{ duration: 0.3 }}>{error}</motion.p>
         )}
-      </form>
+
+        <motion.div className="auth-form" variants={item}>
+          <label className="label" htmlFor="username">USERNAME</label>
+          <input id="username" className="field" value={username} onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required />
+          <label className="label" htmlFor="password">PASSWORD</label>
+          <input id="password" className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "login" ? undefined : 8} required />
+          <motion.button className="primary-button" disabled={busy} whileTap={{ scale: 0.97 }}>
+            {busy ? "…" : mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
+          </motion.button>
+          {signupOpen && (
+            <button type="button" className="text-button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
+              {mode === "login" ? "NEW HERE? CREATE AN ACCOUNT" : "HAVE AN ACCOUNT? SIGN IN"}
+            </button>
+          )}
+        </motion.div>
+      </motion.form>
     </div>
   );
 }

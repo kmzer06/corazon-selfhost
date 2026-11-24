@@ -1,16 +1,15 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/oswald";
+import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 import "./storage.js";
 import App from "./App.jsx";
 import Login from "./Login.jsx";
 import Splash from "./Splash.jsx";
 
-const center = {
-  minHeight: "100dvh", display: "flex", flexDirection: "column", gap: 12,
-  alignItems: "center", justifyContent: "center",
-  background: "#0b0b0f", color: "#9a9aa5", fontFamily: "system-ui, sans-serif",
-};
+
 
 // Only mounts <App/> once there's a signed-in user, so App's first
 // storage reads always run with a valid session.
@@ -34,12 +33,12 @@ function AuthGate() {
   }, []);
 
   // The splash screen covers start-up, so the loading state is just a black screen.
-  if (state.status === "loading") return <div style={{ ...center, background: "#0a0a0a" }} />;
+  if (state.status === "loading") return <div className="center-screen" />;
   if (state.status === "error") {
     return (
-      <div style={center}>
-        <span>Can't reach Corazon.</span>
-        <button onClick={check}>Retry</button>
+      <div className="center-screen">
+        <span className="label">CAN'T REACH CORAZON</span>
+        <button className="secondary-button" onClick={check}>RETRY</button>
       </div>
     );
   }
@@ -55,13 +54,32 @@ function AuthGate() {
   return <App key={state.user.id} user={state.user} onLogout={() => window.auth.logout()} />;
 }
 
+// Replay the splash when coming back to the app after this long away. Shorter trips
+// (checking a message mid-set, switching music) go straight back to the app.
+const SPLASH_REPLAY_AFTER_MS = 5 * 60 * 1000;
+
 // The app (and sign-in check) loads underneath while the splash plays on top.
+// It plays on every launch, and again when you return after 5+ minutes away.
 function Root() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [splashKey, setSplashKey] = useState(1); // 0 = hidden
+  const hiddenAt = useRef(null);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt.current = Date.now();
+      } else if (hiddenAt.current && Date.now() - hiddenAt.current > SPLASH_REPLAY_AFTER_MS) {
+        setSplashKey((k) => Math.abs(k) + 1);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
   return (
     <>
       <AuthGate />
-      {showSplash && <Splash onDone={() => setShowSplash(false)} />}
+      {splashKey > 0 && <Splash key={splashKey} onDone={() => setSplashKey(0)} />}
     </>
   );
 }
