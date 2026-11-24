@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
-  Home, Dumbbell, Library as LibraryIcon, History as HistoryIcon, User,
+  Home, Dumbbell, History as HistoryIcon, User,
   Plus, Minus, Check, ChevronDown, ChevronUp, ChevronRight, X, Flame, TrendingUp,
   Timer as TimerIcon, ChevronLeft, Play, Heart, Clock, CalendarDays,
   Star, Search, RotateCcw
@@ -1514,36 +1514,6 @@ function ExercisePicker({ existingIds, onAdd, onClose }) {
   );
 }
 
-/* ============================== LIBRARY SCREEN ============================== */
-function LibraryScreen({ onOpenExercise }) {
-  const [cat, setCat] = useState("Chest");
-  const list = EX.filter(e => e.category === cat);
-  return (
-    <div style={{ padding: "20px 16px 100px" }}>
-      <div style={{ fontFamily: FONT_DISPLAY, fontSize: 24, fontWeight: 700, color: C.text, marginBottom: 14 }}>Library</div>
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 16, paddingBottom: 4 }}>
-        {CATEGORIES.map(c => (
-          <button key={c} onClick={() => setCat(c)} style={{
-            padding: "7px 14px", borderRadius: 999, border: `1px solid ${cat === c ? C.green : C.cardBorder}`,
-            background: cat === c ? C.greenDim : "transparent", color: cat === c ? C.green : C.textDim,
-            fontSize: 13, whiteSpace: "nowrap", cursor: "pointer", flexShrink: 0,
-          }}>{c}</button>
-        ))}
-      </div>
-      {list.map(ex => (
-        <Card key={ex.id} onClick={() => onOpenExercise(ex.id)} style={{ marginBottom: 10, cursor: "pointer", display: "flex", gap: 12, alignItems: "center", padding: 10 }}>
-          <ExImage ex={ex} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 15, color: C.text }}>{ex.name}</div>
-            <div style={{ fontSize: 12, color: C.textDim, marginTop: 2 }}>{ex.primary}{ex.secondary.length ? ` · ${ex.secondary.join(", ")}` : ""}</div>
-          </div>
-          <TierBadge tier={ex.tier} />
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 function ExerciseDetail({ exerciseId, history, onClose, onOpen }) {
   const ex = EX_BY_ID[exerciseId];
   if (!ex) return null;
@@ -1950,7 +1920,6 @@ function BottomNav({ tab, setTab }) {
   const items = [
     { id: "home", icon: Home, label: "Home" },
     { id: "workout", icon: Dumbbell, label: "Workout" },
-    { id: "library", icon: LibraryIcon, label: "Library" },
     { id: "split", icon: CalendarDays, label: "Split" },
     { id: "history", icon: HistoryIcon, label: "History" },
     { id: "profile", icon: User, label: "Profile" },
@@ -2215,7 +2184,6 @@ export default function GymAI({ user, onLogout }) {
       {tab === "split" && <SplitScreen program={state.program} onAddExercise={addExerciseToDay} onRemoveExercise={removeExerciseFromDay} onMoveExercise={moveExerciseInDay} onResetProgram={resetProgram} onOpenExercise={setDetailId} />}
       {tab === "home" && <HomeScreen state={state} activeSession={session} onResumeWorkout={() => setTab("workout")} onStartWorkout={startWorkout} onOpenFoodLog={() => setShowFoodLog(true)} foodRefreshKey={foodRefreshKey} onReviewSession={setReviewSession} />}
       {tab === "workout" && <WorkoutScreen state={state} session={session} setSession={setSession} onEndSession={handleEndSession} onStartRest={startRest} />}
-      {tab === "library" && <LibraryScreen onOpenExercise={setDetailId} />}
       {tab === "history" && <HistoryScreen state={state} />}
       {tab === "profile" && <ProfileScreen user={user} onLogout={onLogout} state={state} onLogWeight={logWeight} onDeleteBodyweightLog={deleteBodyweightLog} onOpenSession={setReviewSession} onDeleteSession={deleteSession} onAddManualSession={addManualSession} onResetAllData={resetAllData} />}
 
