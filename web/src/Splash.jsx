@@ -4,11 +4,11 @@ import "./Splash.css";
 
 // Opening screen: black background, the logo starts dark and fills with gold
 // from the bottom like liquid filling a cup, then fades into the app.
-// Total ≈ 3.6s (0.3s in, 2.3s fill, 0.6s hold, 0.45s fade).
-const IN_MS = 300;
-const FILL_MS = 2300;
+// Always plays in full on every launch — 5s total (0.4s in, 3.5s fill, 0.6s hold, 0.5s fade).
+const IN_MS = 400;
+const FILL_MS = 3500;
 const HOLD_MS = 600;
-const FADE_MS = 450;
+const FADE_MS = 500;
 
 export default function Splash({ onDone }) {
   const [leaving, setLeaving] = useState(false);
@@ -16,8 +16,7 @@ export default function Splash({ onDone }) {
   onDoneRef.current = onDone;
 
   useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const visible = reduced ? 600 : IN_MS + FILL_MS + HOLD_MS;
+    const visible = IN_MS + FILL_MS + HOLD_MS;
     const t1 = setTimeout(() => setLeaving(true), visible);
     const t2 = setTimeout(() => onDoneRef.current?.(), visible + FADE_MS);
     return () => { clearTimeout(t1); clearTimeout(t2); };

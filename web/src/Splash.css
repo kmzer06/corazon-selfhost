@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   background: #0a0a0a;
-  transition: opacity 450ms ease;
+  transition: opacity 500ms ease;
 }
 
 .cz-splash.cz-out {
@@ -18,7 +18,7 @@
   position: relative;
   width: min(44vw, 180px);
   aspect-ratio: 1 / 1;
-  animation: cz-in 300ms ease-out both;
+  animation: cz-in 400ms ease-out both;
 }
 
 .cz-base,
@@ -50,7 +50,7 @@
   bottom: 0;
   height: 0;
   background: #d4af37;
-  animation: cz-rise 2300ms cubic-bezier(0.45, 0.05, 0.35, 1) 300ms forwards;
+  animation: cz-rise 3500ms cubic-bezier(0.45, 0.05, 0.35, 1) 400ms forwards;
 }
 
 /* Wave on the liquid's surface, sliding sideways so it looks like it's moving. */
@@ -61,7 +61,7 @@
   width: 200%;
   height: 14px;
   fill: #d4af37;
-  animation: cz-slosh 1100ms linear infinite;
+  animation: cz-slosh 1600ms linear infinite;
 }
 
 @keyframes cz-in {
@@ -76,9 +76,4 @@
 @keyframes cz-slosh {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cz-logo, .cz-liquid, .cz-wave { animation: none; }
-  .cz-liquid { height: 100%; }
 }
