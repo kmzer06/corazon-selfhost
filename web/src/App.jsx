@@ -655,20 +655,25 @@ function useLongPress(onLongPress, onTap, delay = 450) {
 /* ============================== HOME SCREEN ============================== */
 // Tries a custom image at /hero/<day-slug>.png first (drop your own art there),
 // falls back to the exercise photo automatically if it's not present yet.
-function HeroImage({ day, fallback }) {
+function HeroImage({ day, fallback, onBanner }) {
   const slug = day.toLowerCase().replace(/\s+/g, "-");
   const customSrc = `/hero/${slug}.png`;
   const [src, setSrc] = useState(customSrc);
   useEffect(() => setSrc(customSrc), [customSrc]);
   if (!src) return null;
   return (
-    <img src={src} alt="" onError={() => setSrc(src !== fallback && fallback ? fallback : null)}
+    <img src={src} alt="" onLoad={() => onBanner?.(src === customSrc)}
+      onError={() => { onBanner?.(false); setSrc(src !== fallback && fallback ? fallback : null); }}
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
   );
 }
 
 function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onOpenFoodLog, foodRefreshKey, onReviewSession }) {
   const [now, setNow] = useState(new Date());
+  // True when the day has its own banner artwork (public/hero/<day>.png). The banner
+  // already shows the day name, so the card drops its own title and just overlays
+  // a small status pill and the start button.
+  const [hasBanner, setHasBanner] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
@@ -738,9 +743,26 @@ function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onO
           tapping it reviews what you did — it will NOT start tomorrow's day early. */}
       <div onClick={() => doneToday ? onReviewSession(lastSession) : onStartWorkout(nextDay)} style={{
         position: "relative", marginBottom: 12, cursor: "pointer", borderRadius: 18,
-        overflow: "hidden", height: 190, border: `1px solid ${C.cardBorder}`, background: C.card,
+        overflow: "hidden", border: `1px solid ${C.cardBorder}`, background: C.card,
+        ...(hasBanner ? { aspectRatio: "2 / 1" } : { height: 190 }),
       }}>
-        <HeroImage day={heroDay} fallback={EX_BY_ID[heroExId]?.image || undefined} />
+        <HeroImage day={heroDay} fallback={EX_BY_ID[heroExId]?.image || undefined} onBanner={setHasBanner} />
+        {hasBanner ? (
+          <div style={{ position: "absolute", right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{
+              padding: "6px 10px", borderRadius: 999, background: "rgba(10,10,11,0.75)", border: `1px solid ${C.cardBorder}`,
+              fontSize: 11, color: doneToday ? C.textDim : C.text, fontFamily: FONT_MONO, letterSpacing: 0.5,
+            }}>
+              {doneToday ? `DONE · NEXT: ${nextDay.toUpperCase()}` : `${nextDayExerciseCount} EXERCISES`}
+            </div>
+            <div style={{
+              width: 40, height: 40, borderRadius: "50%", background: doneToday ? C.cardBorder : C.green,
+              display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+            }}>
+              {doneToday ? <Check size={17} color={C.green} /> : <Play size={17} color="#0A0A0B" fill="#0A0A0B" />}
+            </div>
+          </div>
+        ) : (<>
         <div style={{
           position: "absolute", inset: 0,
           background: `linear-gradient(180deg, rgba(10,10,11,0.15) 0%, rgba(10,10,11,0.55) 55%, rgba(10,10,11,0.94) 100%)`,
@@ -764,6 +786,7 @@ function HomeScreen({ state, activeSession, onResumeWorkout, onStartWorkout, onO
             {doneToday ? <Check size={18} color={C.green} /> : <Play size={18} color="#0A0A0B" fill="#0A0A0B" />}
           </div>
         </div>
+        </>)}
       </div>
 
 
