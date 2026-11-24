@@ -1447,8 +1447,37 @@ function SplitScreen({ program, onAddExercise, onRemoveExercise, onMoveExercise,
   );
 }
 
+// Day card on the Split tab: shows the day's banner (public/hero/<day>.png) with the
+// exercise count overlaid. Falls back to the plain row if the banner is missing.
 function SplitDayCard({ day, program, onTap, onHold }) {
   const pressHandlers = useLongPress(onHold, onTap);
+  const [bannerOk, setBannerOk] = useState(true);
+  const count = program[day].length;
+  const banner = `/hero/${day.toLowerCase().replace(/\s+/g, "-")}.png`;
+
+  if (bannerOk) {
+    return (
+      <div {...pressHandlers} style={{
+        position: "relative", marginBottom: 12, cursor: "pointer", userSelect: "none", WebkitUserSelect: "none",
+        borderRadius: 16, overflow: "hidden", border: `1px solid ${C.cardBorder}`, background: C.card, aspectRatio: "2 / 1",
+        WebkitTouchCallout: "none",
+      }}>
+        <img src={banner} alt={day} draggable={false} onError={() => setBannerOk(false)}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", right: 10, bottom: 10, display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{
+            padding: "6px 10px", borderRadius: 999, background: "rgba(10,10,11,0.75)", border: `1px solid ${C.cardBorder}`,
+            fontSize: 11, color: C.text, fontFamily: FONT_MONO, letterSpacing: 0.5,
+          }}>{count} EXERCISES</div>
+          <div style={{
+            width: 32, height: 32, borderRadius: "50%", background: "rgba(10,10,11,0.75)", border: `1px solid ${C.cardBorder}`,
+            display: "flex", alignItems: "center", justifyContent: "center",
+          }}><ChevronRight size={16} color={C.text} /></div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Card {...pressHandlers} style={{
       marginBottom: 10, cursor: "pointer", display: "flex", gap: 12, alignItems: "center", padding: 10, userSelect: "none",
@@ -1456,7 +1485,7 @@ function SplitDayCard({ day, program, onTap, onHold }) {
       <ExImage ex={EX_BY_ID[program[day][0]]} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: C.bg2, flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 17, color: C.text }}>{day}</div>
-        <div style={{ fontSize: 12, color: C.textDim, marginTop: 2 }}>{program[day].length} exercises</div>
+        <div style={{ fontSize: 12, color: C.textDim, marginTop: 2 }}>{count} exercises</div>
       </div>
       <ChevronRight size={18} color={C.textDim} />
     </Card>
